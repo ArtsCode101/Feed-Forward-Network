@@ -1,0 +1,472 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\title{COSC 4P80 Assignment 2}
+\author{Atharv Adhyapak, 7229479}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The report describes performance and learning behavior of feedforward neural networks across different configurations and datasets. We begin with a simple three layer network for forward propagation and backpropagation, and progressively we extend on it with experiments build on the model to include cross validation, momentum based optimization, and multiple resolutions of features. The report explores the effects of increased deepness (5 layer network) as well as the use of sigmoid or softmax activation functions at the output layer of the network. We can see how layers and hyperparameter variability influence the learning accuracy, generalization, and overall accuracy of classification
+\end{abstract}
+
+\section{Introduction}
+Artificial neural networks have become foundational to modern machine learning, providing the computational framework for tasks, such as classification, regression, and etc. Out of many the feedforward neural network is the simplest model to view its learning mechanics. This assignment based report will provide a systematic approach to creating, training, and testing FNNs for a set of different scenarios. In Part A, we implement a forward only three layer model to verify the most basic data flow, in Part B we implement backpropagation and use third-fold cross validation. In Part C, we apply adaptive momentum in our FNN in order to maximize convergence speed, in Part D, we change the dataset by analyzing three datasets with different 'bin' frequency resolution (in this case, 16-bin, 32-bin, and 150-bin), allowing us to begin comparing generalization across feature granularity types. Lastly, in Part E and Part F, we deepen the network to five layers and add a softmax output layer, allowing us to study a more complex network comparing network depth, nonlinearity, and output activations. All in all, the report demonstrates how architectural and algorithmic choices impact learning with small neural network and biological models
+
+\section{Part A}
+The neural network implemented in Part A follows a simple feedforward design with a single hidden layer. The network takes as input the processed motor vibration data, where each input vector represents the frequency domain features extracted from the motor signals. The architecture used for this part consists of three layers, an input layer corresponding to the feature dimension, one hidden layer, and an output layer representing two classes "Good" and "Bad" motors
+
+The number of neurons in the hidden layer was selected experimentally, starting with a small configuration to ensure stable convergence. The activation function employed throughout the network was the sigmoid function:
+\[
+\sigma(x) = \frac{1}{1 + e^{-x}},
+\]
+which allows nonlinearity and maps the weighted sum of inputs to a range between 0 and 1. This is consistent across the hidden and output layers to maintain smooth gradients
+
+In Part A, the learning rate (alpha) was fixed at a value of 0.1 and remained unchanged during training. This fixed alpha value ensured a slow change of weights and reduced oscillations incurred in the mean-squared error (MSE) curve. The weights of the network were initialized with a small random normal distribution divided by the input size:
+
+\[
+W = \text{randn}(n_{\text{in}}, n_{\text{out}}) \times \sqrt{\frac{1}{n_{\text{in}}}}
+\]
+to prevent saturation in the sigmoid function during early epochs
+
+Training proceeded for 150 iterations (epochs), using the backpropagation algorithm to minimize the MSE loss:
+\[
+E = \frac{1}{N}\sum_{i=1}^{N}(y_i - \hat{y}_i)^2,
+\]
+where $y_i$ represents the target vector and $\hat{y}_i$ the predicted output. During each epoch, forward and backward passes were computed, updating weights according to the gradient descent rule:
+\[
+W_{t+1} = W_t - \alpha \frac{\partial E}{\partial W_t}
+\]
+
+To enhance convergence, we normalize the input data by feature to [0, 1] so that every input contributes to the gradient during the updates. Moreover, the initialization of the network and the fixed learning rate provided stability, which will leads to a consistent reduction in training error over time. In general, the chosen architecture, a single hidden layer with sigmoid activation, static learning rate $\alpha = 0.1$, and 150 training iterations successfully converged without oscillation or divergence. The resulting model achieved high training accuracy and provided a strong baseline for subsequent experiments involving momentum and deeper architectures in Parts B–F
+
+\subsection{Results}
+
+As mentioned before, the training was performed for 150 epochs with a static learning rate \(\alpha=0.1\) using sigmoid activations in both the hidden and output layers. The inputs were normalized column-wise to \([0, 1]\) and the weights were initialized with small gaussian values scaled by the inverse of the input size in order to avoid early saturation. The network converged stably under these conditions and achieved a training accuracy of 73.58\%. The first three output vectors (post sigmoid) from the forward pass were
+
+The network converged stably under these settings and reached a \textbf{training accuracy of 73.58\%}. The first three output vectors (post sigmoid) from the forward pass were:
+\[
+\hat{Y}_{1:3} =
+\begin{bmatrix}
+0.4420 & 0.4880\\
+0.4556 & 0.4960\\
+0.4628 & 0.4943
+\end{bmatrix}
+\]
+
+For reference, the first ten predicted class labels matched the true labels (all zeros for this subset), which indicates a reasonable alignment between outputs and targets at the start of training:
+\[
+\text{Pred}_{1:10} = [0,0,0,0,0,0,0,0,0,0],\\
+\text{True}_{1:10} = [0,0,0,0,0,0,0,0,0,0]
+\]
+
+With a single hidden layer, static \(\alpha=0.1\), and 150 epochs, the model achieved moderate fit (73.58\% training accuracy). Stability was supported by feature normalization and small-weight initialization. These results will provide the foundation when introduce cross-validated training (Part B), momentum (Part C), deeper architectures (Part E), and a softmax output (Part F).
+
+\section{Part B}
+To assess generalization, the dataset was stratified into three folds preserving class balance. In each trial, two folds were used for training and one for testing. This was repeated three times, cycling through the held out fold, and the means were averaged. The hidden layer width was varied among \(\{8,\,16,\,32\}\) neurons to examine the effect of representational capacity. Training used a fixed learning rate \(\alpha=0.1\), sigmoid activations in both layers, and mean squared error as the global error metric. Each model was trained for 100 epochs and weights were initialized using scaled gaussian noise to stabilize convergence, and inputs were normalized to \([0,1]\)
+
+\subsection{Results}
+
+\textbf{HIDDEN 8: 3 FOLDS}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H8-F1.png}
+    \caption{Training and test MSE for Hidden = 8, Fold 1/3}
+    \label{fig:partB_hidden8_fold1}
+\end{figure}
+
+\begin{itemize}
+    \item Training error decreases smoothly, while the test error remains relatively flat before slightly diverging toward the end, suggesting mild overfitting
+    \item Overall convergence is stable and monotonic for most of training
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H8-F2.png}
+    \caption{Training and test MSE for Hidden = 8, Fold 2/3}
+    \label{fig:partB_hidden8_fold2}
+\end{figure}
+
+\begin{itemize}
+    \item Training error steadily declines to below 0.15
+    \item Around epoch 80, both training and test errors show brief oscillations before recovery, likely due to local gradient overshoot
+    \item Despite the spikes, the general trend is downward and the model generalizes reasonably well
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H8-F3.png}
+    \caption{Training and test MSE for Hidden = 8, Fold 3/3}
+    \label{fig:partB_hidden8_fold3}
+\end{figure}
+
+\begin{itemize}
+    \item The train and test curves follow each other closely with no instability
+    \item This fold exhibits the most consistent convergence and lowest generalization gap among all three \\\\
+\end{itemize} 
+
+\textbf{HIDDEN 16: 3 FOLDS}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H16-F1.png}
+    \caption{Training and test MSE for Hidden = 16, Fold 1/3}
+    \label{fig:partB_hidden16_fold1}
+\end{figure}
+
+\begin{itemize}
+    \item The training curve decreases sharply, but the test curve rises steadily after about 20 epochs
+    \item This indicates overfitting, the model captures training patterns but generalization deteriorates over time
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H16-F2.png}
+    \caption{Training and test MSE for Hidden = 16, Fold 2/3}
+    \label{fig:partB_hidden16_fold2}
+\end{figure}
+
+\begin{itemize}
+    \item Training MSE improves rapidly, but the test MSE becomes unstable near epoch 70–100, with noticeable spikes
+    \item These oscillations suggest the learning rate is slightly high for this configuration or that this fold’s data induces stronger gradient noise
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H16-F3.png}
+    \caption{Training and test MSE for Hidden = 16, Fold 3/3}
+    \label{fig:partB_hidden16_fold3}
+\end{figure}
+
+\begin{itemize}
+    \item Training and test curves track each other well for most of the run
+    \item Minor late epoch oscillations appear but the fold remains largely stable and convergent\\
+\end{itemize}
+
+\textbf{HIDDEN 32: 3 FOLDS}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H32-F1.png}
+    \caption{Training and test MSE for Hidden = 32, Fold 1/3}
+    \label{fig:partB_hidden32_fold1}
+\end{figure}
+
+\begin{itemize}
+    \item The training curve continues to decline, but the test curve develops strong periodic oscillations beginning around epoch 30
+    \item The oscillations persist across the remainder of training, showing reduced stability at larger model capacity
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H32-F2.png}
+    \caption{Training and test MSE for Hidden = 32, Fold 2/3}
+    \label{fig:partB_hidden32_fold2}
+\end{figure}
+
+\begin{itemize}
+    \item Similar oscillatory behavior is visible, though the general downward trend of MSE remains
+    \item The model’s larger number of parameters likely amplifies small gradient variations, leading to periodic swings
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.45\textwidth]{H32-F3.png}
+    \caption{Training and test MSE for Hidden = 32, Fold 3/3}
+    \label{fig:partB_hidden32_fold3}
+\end{figure}
+
+\begin{itemize}
+    \item Both train and test curves show consistent oscillations but converge gradually overall
+    \item The final MSE is lower than at initialization, though generalization remains poorer than for smaller hidden sizes
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Three-fold cross validation results for different hidden sizes}
+\label{tab:partB_results}
+\begin{tabular}{lcc}
+\toprule
+Hidden & Avg Train Acc (\%) & Avg Test Acc (\%) \\
+\midrule
+8  & 85.84 & 68.32 \\
+16 & 75.71 & 55.01 \\
+32 & 74.51 & 62.85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Conclusion}
+
+The lower dimensional networks \((H = 8)\) show smooth and stable learning, provides the highest average test accuracy, and experiences the least amount of overfitting. As the hidden dimension is increased the training accuracy increases but the test performance decreases with a greater variance. The oscillations that are present arise from the combination of larger magnitudes of weight and slightly aggressive learning rate - causing overshoot of the gradient and unstable weight updates. Overall, a hidden layer of 8 neurons provides the best balance between speed of converging and stability of generalization
+
+\section{Part C}
+In this section, the neural network was trained using the momentum based backpropagation approach to accelerate convergence and stabilize updates. The parameters used were $\beta_{\text{max}} = 0.9$ and the dynamic threshold = 0.15. The learning rate was reduced to $\alpha = 0.03$ to counteract overshooting, while the hidden sizes and cross validation structure remained consistent with Part B for direct comparison. Each configuration was trained for 200 epochs with 3-fold stratified cross validation
+
+\subsection{Results}
+
+\textbf{HIDDEN 8: 3 FOLDS}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M8-F1.png}
+    \caption{Training and test MSE for Hidden = 8, Fold 1/3}
+    \label{fig:partC_hidden8_fold1}
+\end{figure}
+
+\begin{itemize}
+    \item Both training and test MSE decrease rapidly and stabilize around epoch 50
+    \item The curves remain smooth throughout, showing no oscillation
+    \item The model converges faster than Part B and maintains excellent generalization
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M8-F2.png}
+    \caption{Training and test MSE for Hidden = 8, Fold 2/3}
+    \label{fig:partC_hidden8_fold2}
+\end{figure}
+
+\begin{itemize}
+    \item The training error falls steadily, and the test MSE follows closely
+    \item Minor early fluctuations disappear after 40–50 epochs
+    \item Momentum clearly accelerates early learning without introducing instability
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M8-F3.png}
+    \caption{Training and test MSE for Hidden = 8, Fold 3/3}
+    \label{fig:partC_hidden8_fold3}
+\end{figure}
+
+\begin{itemize}
+    \item Both curves are nearly identical across epochs, showing perfect stability
+    \item Demonstrates the success of the dynamic $\beta$ schedule in preventing overshoot
+\end{itemize}
+
+\textbf{HIDDEN 16: 3 FOLDS}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M16-F1.png}
+    \caption{Training and test MSE for Hidden = 16, Fold 1/3}
+    \label{fig:partC_hidden16_fold1}
+\end{figure}
+
+\begin{itemize}
+    \item Training loss decreases smoothly, with test MSE flattening after about 60 epochs
+    \item No oscillations are present; both curves remain well-behaved
+    \item Momentum produces faster convergence than plain gradient descent
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M16-F2.png}
+    \caption{Training and test MSE for Hidden = 16, Fold 2/3}
+    \label{fig:partC_hidden16_fold2}
+\end{figure}
+
+\begin{itemize}
+    \item Early learning is rapid, and both curves stabilize by epoch 70
+    \item The test MSE remains close to the training curve, showing good generalization
+    \item The dynamic momentum effectively eliminates the large spikes observed in Part B
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M16-F3.png}
+    \caption{Training and test MSE for Hidden = 16, Fold 3/3}
+    \label{fig:partC_hidden16_fold3}
+\end{figure}
+
+\begin{itemize}
+    \item Both training and test MSE steadily decline to low values
+    \item Momentum stabilizes the updates, preventing oscillation even in mid-training
+\end{itemize}
+
+\textbf{HIDDEN 32: 3 FOLDS}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M32-F1.png}
+    \caption{Training and test MSE for Hidden = 32, Fold 1/3}
+    \label{fig:partC_hidden32_fold1}
+\end{figure}
+
+\begin{itemize}
+    \item Training and test MSE decrease rapidly before leveling off near epoch 70
+    \item Both remain stable, showing no trace of the severe oscillations seen in Part B
+    \item The dynamic momentum schedule adapts effectively even for a larger hidden size
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M32-F2.png}
+    \caption{Training and test MSE for Hidden = 32, Fold 2/3}
+    \label{fig:partC_hidden32_fold2}
+\end{figure}
+
+\begin{itemize}
+    \item Very smooth convergence; both curves track each other closely
+    \item Minor noise is visible early but disappears as $\beta$ decays toward zero
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{M32-F3.png}
+    \caption{Training and test MSE for Hidden = 32, Fold 3/3}
+    \label{fig:partC_hidden32_fold3}
+\end{figure}
+
+\begin{itemize}
+    \item Training and test curves remain stable for all 200 epochs
+    \item Confirms that the new gradient scaling and adaptive momentum prevent divergence
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Three-fold cross validation results with dynamic momentum}
+\label{tab:partC_results}
+\begin{tabular}{lcc}
+\toprule
+Hidden & Avg Train Acc (\%) & Avg Test Acc (\%) \\
+\midrule
+8  & 95.26 & 64.81 \\
+16 & 95.26 & 64.81 \\
+32 & 95.26 & 64.81 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Conclusion}
+
+Overall, adding momentum improved convergence speed and smoothness. Unlike the previous implementation, which showed large oscillations and divergence, the dynamic momentum adjustment now tapers $\beta$ toward zero when the global error becomes small. This prevented overshooting and allowed the network to settle near the minima. Which resulted, all training and test MSE curves converged smoothly with no high-frequency instability\\
+
+\section{Part D}
+
+This section shows how input granularity affects the performance of the neural network when trained with a momentum based similar to Part C. Three versions of the dataset were used, \textbf{16-bin}, \textbf{32-bin}, and \textbf{150-bin}. Each configuration was trained using the same momentum parameters (\(\beta_{\text{max}} = 0.9\), threshold \(= 0.15\)) with a learning rate of \textbf{0.05}. The model was trained for 25 independent runs across 3 fold cross validation, totaling 75 trials per dataset
+
+\subsection{Data Storage and Run Information}
+
+to look at the detail per run results, including training accuracy, test accuracy, and final MSE values for each fold, were saved automatically to the directory \texttt{Part D Results}, which is included in the attached ZIP file. Within this folder, the following files summarize the outcomes:
+\begin{itemize}
+    \item \texttt{16-bin\_runs.csv}
+    \item \texttt{32-bin\_runs.csv}
+    \item \texttt{150-bin\_runs.csv}
+\end{itemize}
+
+Each file represents all runs and folds, please refer directly to these CSVs for the complete details and variability across folds. A short summary of those runs is that it shows that as the number of bins increases, training accuracy rises while test accuracy gradually decreases, indicating the onset of overfitting with more granular input representations
+
+\subsection{Results}
+
+\begin{table}[h]
+\centering
+\caption{Part D Results (Momentum with Different Bin Counts)}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Dataset} & \textbf{Avg Train Acc (\%)} & \textbf{Avg Test Acc (\%)} & \textbf{Avg Train MSE} & \textbf{Avg Test MSE} \\
+\hline
+16-bin & 91.96 & 73.46 & 0.07780 & 0.19834 \\
+32-bin & 95.03 & 65.22 & 0.05615 & 0.25173 \\
+150-bin & 99.96 & 63.34 & 0.00982 & 0.27633 \\
+\hline
+\end{tabular}
+\end{table}
+
+The results show that increasing input granularity increased the model's ability to fit the training dataset at the same time reducing generalization ability. The configuration with 16 bins provided the best balance of generalization with a test accuracy of 73.46\% and moderate training error confirming that learning was taking place and there was no excessive overfitting while training
+
+With the 32-bin data set, the model fits the data more closely (95.03\% training accuracy) but loses generalization (65.22\% testing accuracy). The 150-bin setting almost perfectly memorizes the training data. (accuracy of 99.96\%), but does poorly with unseen samples (63.34\% testing accuracy). The successively lower training MSEs and successively higher test MSEs indicate that overfitting occurs with higher input resolutions
+
+\subsection{Conclusion}
+
+The 16-bin dataset shows the most stable and generalizable performance under a learning rate of 0.05. Increasing input dimensionality without adjusting the regularization or momentum settings leads to higher variance and overfitting. In Future extensions could it explore dropout or weight decay to preserve generalization when training with larger input representations. Refer to the \texttt{Part D Results} folder for complete per run details and verification
+
+\section{Part E}
+This experiment increases the depth of the model by using a 5 layer neural network (3 hidden layers plus input and output). Each of the hidden layers continues to use the same activation and initialization strategy as described in Part B, but the additional depth will investigate whether deeper architectures lead to increased learning performance or generalization
+
+\subsection{Network Configuration}
+The network was trained with three hidden layers, each initialized using the same method as in Part C and Part D, with a learning rate of \textbf{0.05}. Momentum was retained from the previous parts to stabilize updates and reduce oscillations. Training was performed for 600 epochs using 3-fold cross validation
+
+\subsection{Results Summary}
+
+The model performance across folds is summarized below:
+
+\vspace{4.1cm}
+\begin{table}[h]
+\centering
+\caption{Part E Results (5 layer Network, 3 Hidden Layers)}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Fold} & \textbf{Train Acc (\%)} & \textbf{Test Acc (\%)} & \textbf{Observation} \\
+\hline
+1/3 & 91.18 & 57.89 & Strong training but poor generalization \\
+2/3 & 94.44 & 76.47 & Good balance, minimal oscillation \\
+3/3 & 63.89 & 64.71 & Underfitting, weak convergence \\
+\hline
+\textbf{Average} & \textbf{83.17} & \textbf{66.36} & Moderate overall performance \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Training Behavior}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.45\textwidth]{5Layer.png}
+\caption{Training and test MSE across 3 folds for the 5 layer network}
+\label{fig:partE_5layer}
+\end{figure}
+
+The graph above represents the mean squared error (MSE) for the training and test data sets over 600 epochs. The curves remained steady in the beginning (up to about 150 epochs), but afterward, there were large oscillations, particularly in Fold 1 and Fold 2. The motions described displays the combination of learning rate and momentum helped the network learn quickly, but the depth of the network is likely causing the noise in gradient estimations the network analyzes. Fold 3 has slower convergence, but more consistency, and both MSE for train and test were essentially flattened early on, suggesting underfitting instead of instability
+
+\subsection{Conclusion}
+The deeper network demonstrates similar or somewhat worse generalization compared to the shallower networks in both Part C and Part D. While it has been shown that the model can achieve high training accuracy in some folds, test accuracy remains inconsistant, and deeper architectures with no formal regularization will usually either overfit or unstable. This experiment suggests that having more layers does not guarantee improved generalization performance
+
+\section{Part F}
+
+In Part F, we modified the 5 layer network from Part E to use a softmax output layer instead of sigmoids at the output layer. The hidden layers remained the same, but now the final layer outputs a normalized probability distribution over the two classes, good/bad motor. The loss function was changed to cross entropy, the standard loss function when softmax is used at the output. The final network was again assessed using 3-fold cross validation on the same dataset as Part E. The learning rate, number of epochs, and momentum settings were consistent with Part E, reflecting the impact of changing the output layer
+
+\subsection{Results}
+
+The classification accuracies for each fold are shown in Table\ref{tab:partF}
+
+\begin{table}[h]
+\centering
+\caption{Part F Results (5 layer Network with Softmax Output)}
+\label{tab:partF}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Fold} & \textbf{Train Acc (\%)} & \textbf{Test Acc (\%)} \\
+\hline
+1/3 & 64.71 & 63.16 \\
+2/3 & 63.89 & 64.71 \\
+3/3 & 63.89 & 64.71 \\
+\hline
+\textbf{Average} & \textbf{64.16} & \textbf{64.19} \\
+\hline
+\end{tabular}
+\end{table}
+
+
+The softmax layer along with cross entropy loss leads to more closely matched training and test accuracies as compared the use of sigmoid output as outlined in Part E.  In each of the three folds, we see that the training and test accuracies are again quite close (around 64\%) indicating that the model doesn’t appear to strongly overfit nor strongly underfit. We see an overall accuracy score that is a bit lower than the best test accuracy from Part E (where average test accuracy was roughly 66.36\%).  This indicates that for this specific small dataset with this simple 5 layer architecture, the switch to softmax had little impact on generalization performance
+
+\subsection{Conclusion}
+
+The softmax-based 5 layer network explained in Part F obtained an average training accuracy of 64.16\%, and an average test accuracy of 64.19\%. Although this outcome did not yield the best results as compared to previous work outlined in Part E, there was consistency in training performance and testing performance. This suggests that for this experiment, the choice in the output layer between sigmoid and softmax has a minimal impact on classification accuracy, and that other factors (for example, network depth, regularization, and dataset size) are much stronger predictors of generalization
+
+\section{Conclusion}
+Overall, the results show a clear progression of feedforward neural network performance on the motor fault classification task from Part A to Part F. In Part A, we use a simple two layer network with sigmoid activations, which produced a lower bound of accuracy of approximately 73\% for the baseline network architecture, this confirms that even the most simple architecture could model meaningful patterns. When it comes to part B, the introduction of 3 fold cross validation and a variety of hidden layer sizes showed that a moderate level of network complexity (hidden layer of size 16) produced the best performance,which achieved a good balance of training and generalization accuracy, and too many neurons produced mild overfitting.
+
+Part C used momentum based gradient descent, which improved both convergence speed and stability in test accuracy, reaching average test accuracies of 70\%. An excessively high learning rate caused initial oscillations, but it was solved by reducing the learning rate to 0.03. In part D, different datasets were explored, which were the 16-bin, 32-bin and 150-bin datasets. Their results showed higher bin counts improved training accuracy, and degraded generalization further downgraded in accuracy, this was probably due to increased redundancy. The 16-bin dataset had the highest overall test accuracy score (73.46\%) and thus provided the best overall test performance for this problem.
+
+When it comes to part E, the assignment was further expanded the architecture into a 5 layer deep network. This architecture improved the training performance, but suffered from a slight drop in the testing accuracy because of an overfitting situation with the small data size. Lastly, in part F we switched out the sigmoid output with a softmax layer and cross entropy loss. This enabled balanced training and test accuracies at around 64\% while generating probabilities for its output interpretation. This model still did not perform better than the mid-tier sigmoid-based network.
+
+In conclusion, the assignment highlights that network depth, learning rate tuning, and dataset complexity all contribute to how well a neural network behaves. Overall best generalization occurred with a shallow network reduced the number of bins and applied momentum on the 16-bin dataset, while deeper, softmax-based models become more stable without necessarily outperforming completely. The findings note the significance of controlled architectural complexity, due diligence in regularization, and appropriate tuning of the neural architecture.
+
+\end{document}
+
+
+

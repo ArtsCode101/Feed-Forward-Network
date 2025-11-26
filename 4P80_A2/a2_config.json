@@ -1,0 +1,64 @@
+{
+  "paths": {
+    "base_dir": ".",
+    "datasets": {
+      "16_bin": "C:\\Users\\Atharv Adhyapak\\Desktop\\4P80_A2\\L30fft16.out",
+      "32_bin": "C:\\Users\\Atharv Adhyapak\\Desktop\\4P80_A2\\L30fft_32.out",
+      "64_bin": "C:\\Users\\Atharv Adhyapak\\Desktop\\4P80_A2\\L30fft_64.out",
+      "150_bin": "C:\\Users\\Atharv Adhyapak\\Desktop\\4P80_A2\\L30fft150.out"
+    },
+    "results_dir": "PartD_results"
+  },
+
+  "seeds": {
+    "global": 42,
+    "fold_seed": 42
+  },
+
+  "partA": {
+    "file": "64_bin"
+  },
+
+  "partB": {
+    "hidden_sizes": [8, 16, 32],
+    "epochs": 100,
+    "learning_rate": 0.1
+  },
+
+  "partC": {
+    "hidden_sizes": [8, 16, 32],
+    "epochs": 200,
+    "learning_rate": 0.03,
+    "beta_max": 0.9,
+    "beta_off_threshold": 0.15
+  },
+
+  "partD": {
+    "use_datasets": ["16_bin", "32_bin", "150_bin"],
+    "hidden_size": 16,
+    "epochs": 300,
+    "learning_rate": 0.05,
+    "beta_max": 0.9,
+    "beta_off_threshold": 0.15,
+    "num_runs": 25
+  },
+
+  "partE": {
+    "dataset": "16_bin",
+    "hidden_sizes": [32, 16, 8],
+    "epochs": 600,
+    "learning_rate": 0.05,
+    "beta_max": 0.9,
+    "beta_off_threshold": 0.15
+  },
+
+  "partF": {
+    "dataset": "16_bin",
+    "hidden_sizes": [32, 16, 8],
+    "epochs": 600,
+    "learning_rate": 0.1,
+    "beta_max": 0.9,
+    "beta_off_threshold": 0.3,
+    "normalize": "zscore"
+  }
+}

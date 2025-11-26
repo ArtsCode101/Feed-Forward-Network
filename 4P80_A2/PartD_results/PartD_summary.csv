@@ -1,0 +1,4 @@
+dataset,avg_train_acc_percent,avg_test_acc_percent,avg_train_mse,avg_test_mse,runs,folds_per_run
+16-bin,91.9608,73.4613,0.077799,0.198335,25,3
+32-bin,95.0283,65.2219,0.056146,0.251725,25,3
+150-bin,99.9608,63.3354,0.009822,0.276326,25,3
